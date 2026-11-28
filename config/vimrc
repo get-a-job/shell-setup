@@ -1,0 +1,17 @@
+syntax enable
+set number
+set tabstop=4
+set shiftwidth=4
+set softtabstop=4
+set expandtab
+
+if !empty($SHELL_SETUP_LOCAL_DIR)
+    let s:local_dir = $SHELL_SETUP_LOCAL_DIR
+elseif !empty($XDG_CONFIG_HOME)
+    let s:local_dir = $XDG_CONFIG_HOME . '/shell-setup'
+else
+    let s:local_dir = expand('~/.config/shell-setup')
+endif
+if filereadable(s:local_dir . '/after.vim')
+    execute 'source ' . fnameescape(s:local_dir . '/after.vim')
+endif

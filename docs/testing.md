@@ -1,0 +1,50 @@
+# Verification
+
+## Automated checks
+
+Run `bash tests/run.sh` with the [prerequisites](../README.md) and public GitHub access. The suite uses a temporary home with spaces in its path. On failure it prints the failed command or assertion and any captured output.
+
+The suite checks Bash and Zsh syntax, both platform fragments, preservation of regular files and dangling links, protection of an unmanaged installation directory, dependency validation, repeated installation, and installation of changed files from a directory without Git metadata. It checks interactive Zsh and the exact plugin list, completion and correction settings, prompt context, Vim settings, local hooks, non-interactive startup, configuration boundaries, a separate `ZDOTDIR`, and manual file restoration.
+
+## GitHub Actions
+
+The [CI workflow](../.github/workflows/ci.yml) runs the same suite on pushes, pull requests, and manual dispatch. Its matrix covers `ubuntu-26.04`, `ubuntu-26.04-arm`, `macos-15`, and `macos-15-intel`. Ubuntu installs Zsh and Vim, and macOS uses the runner's tools. Every job clones the public upstream dependencies. A failure on one runner leaves the other jobs running.
+
+Validate the workflow locally with `actionlint .github/workflows/ci.yml`. Version 1.7.12 predates the Ubuntu 26.04 labels. Local validation passed with a temporary actionlint configuration that recognises both labels. [GitHub-hosted runner labels](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
+
+### Ubuntu ARM64 with act
+
+From the repository root, set `ACT_UBUNTU_ARM64_IMAGE` to your Ubuntu 26.04 ARM64 runner image. Use an image with the tools needed by the workflow, including Bash, Git, Node.js 24 for checkout, sudo, CA certificates, and `runuser` from util-linux.
+
+```sh
+act push -W .github/workflows/ci.yml -j test \
+  --matrix runner:ubuntu-26.04-arm --container-architecture linux/arm64 \
+  -P "ubuntu-26.04-arm=${ACT_UBUNTU_ARM64_IMAGE:?Set an Ubuntu 26.04 ARM64 runner image}"
+```
+
+If the Linux container starts as root, the test harness stages the files it needs and runs the suite as the existing unprivileged `nobody` account. The installer still rejects root, and a non-root test invocation runs directly.
+
+### Executed
+
+- **macOS arm64 with public upstream clones** — the full suite passed after the Linux root-container support was added.
+- **macOS arm64** — all automated checks passed with real Bash, Zsh, Vim, and Git. A temporary test wrapper redirected the three public clone URLs to local repositories at Oh My Zsh `87aa1a9`, autosuggestions `c3d4e57`, and syntax highlighting `e0165ea`. Git performed real shallow clones into the isolated home. No wrapper or dependency bundle is part of the project.
+- The old conflict-test failure was reproduced. A missing colorizer caused the old installer to exit before checking the existing dotfiles. The revised test verifies both conflict messages and prints installer output if either diagnostic is missing.
+
+### Outstanding
+
+- Verify the first hosted CI run across all four runners. Run the manual checklist on a fresh, snapshotted Ubuntu 26.04 LTS VirtualBox VM.
+- Verify rsync transfer, normal Vim startup, prompt rendering, live keypresses, and interactive and non-interactive SSH. The automated Vim check explicitly loads the installed path in Ex mode.
+
+## Manual integration checklist
+
+Use a fresh Ubuntu VM snapshot or an isolated macOS account. Record the OS build, architecture, terminal client, Zsh version, and dependency revisions.
+
+- [ ] Select a Git version, export it and transfer it with rsync. Install and rerun the installer. Deploy a second version, then redeploy the first from Git.
+- [ ] Check Cobalt2 on macOS and Agnoster on Ubuntu. Verify segment glyphs and colours in the terminal client, the current directory and short hostname.
+- [ ] In a disposable Git repository, verify branch, dirty, clean and detached states.
+- [ ] Tab-complete a command and a path. Create `sample_file`, then type `ls sample-f` and press Tab. Execute a distinctive command and retype its prefix to check autosuggestions. Compare highlighting of valid and invalid commands before pressing Enter.
+- [ ] Mistype a command and verify Zsh offers correction. Open `man ls` and check coloured headings or emphasis.
+- [ ] Open a file with ordinary `vim`. Verify syntax, line numbers, and four-space indentation. Verify a local `after.vim` override if used.
+- [ ] Use an interactive SSH session to the test VM to verify host, directory, colours, and completion. Run a non-interactive SSH command and verify output is free of prompt or hook output.
+- [ ] Check local runtime hooks where present and verify service environment variables are absent from ordinary startup.
+- [ ] Confirm pre-existing dotfiles are reported as conflicts. Back up the originals, install, then remove the managed links and restore the originals as described in the README.
