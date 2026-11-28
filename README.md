@@ -4,6 +4,12 @@
 
 Install a personal Zsh and Vim setup on macOS or Ubuntu 26.04 LTS on amd64 or arm64. See the [desired state](docs/desired-state.md) and [verification checklist](docs/testing.md).
 
+## Interactive tutorial
+
+**[Open the terminal tutorial](tutorial/index.html)** for eight hands-on lessons on Zsh, Git aliases, Vim, and optional tools.
+
+Open `tutorial/index.html` in your browser from a local checkout. Double-click the file, or run `open tutorial/index.html` on macOS or `xdg-open tutorial/index.html` on Ubuntu with a desktop session. The page needs no local server.
+
 ## Install
 
 1. Make Bash, Git, Zsh, and Vim available on the target user's PATH. On Ubuntu, install prerequisites separately with `sudo apt install zsh git vim man-db less`. On macOS, system Zsh and Vim work, and Git is available with the Command Line Tools. Optional utilities are `tree`, `tldr`, and `htop` on macOS, and `htop` and any existing `neofetch` on Ubuntu.
