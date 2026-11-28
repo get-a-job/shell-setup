@@ -2,7 +2,7 @@
 
 ## Automated checks
 
-Run `bash tests/run.sh` with the [prerequisites](../README.md) and public GitHub access. The suite uses a temporary home with spaces in its path. On failure it prints the failed command or assertion and any captured output.
+Run `bash tests/run.sh` with the [prerequisites](../README.md#quick-start) and public GitHub access. The suite uses a temporary home with spaces in its path. On failure it prints the failed command or assertion and any captured output.
 
 The suite checks Bash and Zsh syntax, both platform fragments, preservation of regular files and dangling links, protection of an unmanaged installation directory, dependency validation, repeated installation, and installation of changed files from a directory without Git metadata. It checks interactive Zsh and the exact plugin list, completion and correction settings, prompt context, Vim settings, local hooks, non-interactive startup, configuration boundaries, a separate `ZDOTDIR`, and manual file restoration.
 

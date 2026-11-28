@@ -2,58 +2,58 @@
 
 [![CI](https://github.com/get-a-job/shell-setup/actions/workflows/ci.yml/badge.svg)](https://github.com/get-a-job/shell-setup/actions/workflows/ci.yml)
 
-Install a personal Zsh and Vim setup on macOS or Ubuntu 26.04 LTS on amd64 or arm64. See the [desired state](docs/desired-state.md) and [verification checklist](docs/testing.md).
+Bring a familiar Zsh and Vim setup to your Mac, Ubuntu machines, and interactive SSH sessions. The project keeps personal shell configuration in one place so you can use it independently of machine provisioning.
+
+## What you get
+
+- **Prompts** with the current directory, hostname, and Git branch and status. macOS uses **Cobalt2** and Ubuntu uses **Agnoster**.
+- **Command-line assistance** with history-based autosuggestions, syntax highlighting, spelling correction, and Tab completion that treats hyphens and underscores alike.
+- **Oh My Zsh plugins** for coloured man pages and Git aliases, plus `zsh-autosuggestions` and `zsh-syntax-highlighting`. macOS also enables the `macos` plugin for Finder and terminal shortcuts.
+- **Vim defaults** with syntax highlighting, line numbers, and four-space indentation.
+
+## Quick start
+
+| Platform | Prepare |
+| --- | --- |
+| macOS on Apple silicon or Intel | Use system Bash, Zsh, and Vim. Make Git available, for example through Apple's Command Line Tools. |
+| Ubuntu 26.04 LTS on amd64 or arm64 | Run `sudo apt update` and `sudo apt install bash git zsh vim man-db less`. |
+
+From a local checkout or a [transferred copy](docs/install-and-deploy.md#deploy-and-update), run as your regular user:
+
+```sh
+./install.sh
+zsh
+```
+
+The first install fetches Oh My Zsh and two plugins from public GitHub. If you already have dotfiles, see [install locations and conflicts](docs/install-and-deploy.md#install-locations-and-conflicts) before retrying. Select Zsh as your login shell separately if desired.
+
+Use the same setup on local machines, remote Ubuntu hosts, and VMs. The [VS Code Dev Containers guide](docs/dev-containers.md) describes an integration that still awaits end-to-end verification.
 
 ## Interactive tutorial
 
-**[Open the terminal tutorial](tutorial/index.html)** for eight hands-on lessons on Zsh, Git aliases, Vim, and optional tools.
+**[Open the terminal tutorial](tutorial/index.html)** for eight hands-on lessons on Zsh, Git aliases, Vim, and optional tools. Double-click `tutorial/index.html` in your checkout, or run `open tutorial/index.html` on macOS or `xdg-open tutorial/index.html` on Ubuntu with a desktop session. The page needs no local server.
 
-Open `tutorial/index.html` in your browser from a local checkout. Double-click the file, or run `open tutorial/index.html` on macOS or `xdg-open tutorial/index.html` on Ubuntu with a desktop session. The page needs no local server.
-
-## Install
-
-1. Make Bash, Git, Zsh, and Vim available on the target user's PATH. On Ubuntu, install prerequisites separately with `sudo apt install zsh git vim man-db less`. On macOS, system Zsh and Vim work, and Git is available with the Command Line Tools. Optional utilities are `tree`, `tldr`, and `htop` on macOS, and `htop` and any existing `neofetch` on Ubuntu.
-2. From a checkout or transferred directory, run `./install.sh` as the target user. On the first install it clones Oh My Zsh and two plugins from public GitHub.
-3. Start a new Zsh session. Select Zsh as your login shell separately if needed.
-
-The installer copies the supplied configuration into `~/.shell-setup` and links `.zshrc` and `.vimrc` to it. Vim uses `$HOME/.vimrc`. Zsh uses an exported `ZDOTDIR` when present and otherwise uses `$HOME`. If `.zshenv` sets `ZDOTDIR`, export the same value when you install.
-
-Existing files, directories, and unrelated symlinks are reported as conflicts. Move each conflicting dotfile to an unused backup name, such as `.zshrc.before-shell-setup` or `.vimrc.before-shell-setup`, then retry. If you used the previous installer, move aside its dotfile links and its entire `~/.shell-setup` directory before installing. Retain all of them for restoration.
-
-## Deploy and update
-
-Use Git to choose which files to deploy. For example, export a tag or commit on your workstation with `git archive <ref> | tar -x -C <staging-directory>`, using an empty staging directory. From the staging directory or checkout, transfer the files:
-
-```sh
-rsync -a --exclude='/.git' ./ user@test-vm:~/shell-setup-staging/
-```
-
-Run `./install.sh` in the transferred directory. The target needs access to the public dependency repositories on first install. A private project checkout can stay on the workstation.
-
-For updates, rerun `./install.sh` with the desired files. It replaces the managed copies and reuses the existing dependency checkouts. Put your customisations in local hooks, since updates overwrite edits made directly to the managed copies. If a dependency checkout is incomplete, move that checkout to an unused backup path and rerun the installer.
-
-## Restore
-
-To restore an earlier project version, check out or export that version with Git and rerun the installer. To restore your pre-install configuration, check the targets with `readlink` and remove only the installer-created links to `~/.shell-setup/zshrc` and `~/.shell-setup/vimrc`. Use the same `ZDOTDIR` for `.zshrc` that you used during installation. Move your backups back to their original names. If restoring the previous installer, also put its installation directory back. Once the links are removed, you can move the managed directory aside. Start a new Zsh session and reopen Vim.
+Optional utilities such as `tree`, `tldr`, and `htop` on macOS, and `htop` or an existing `neofetch` on Ubuntu, are supplied separately.
 
 ## Local customisation
 
-Put your files in `${XDG_CONFIG_HOME:-$HOME/.config}/shell-setup`, or set an absolute `SHELL_SETUP_LOCAL_DIR` before startup.
+Put machine-specific settings in the [local hooks](docs/install-and-deploy.md#local-customisation), under `~/.config/shell-setup` by default. Use `before.zsh` for theme or plugin overrides, `after.zsh` for aliases or external runtime setup, and `after.vim` for editor preferences.
 
-- `before.zsh` runs after the platform defaults and before Oh My Zsh loads. Use it to override the theme, options, or plugin list.
-- `after.zsh` runs after Oh My Zsh. Use it for aliases or to load a trusted external interactive runtime setup.
-- `after.vim` runs after the Vim defaults.
+## Testing
 
-For example, a local `after.zsh` can load the runtime setup maintained by the macOS provisioning project:
+GitHub Actions runs the suite on pushes, pull requests, and manual dispatch across Ubuntu 26.04 and macOS 15 on both architectures. With the prerequisites and public GitHub access, run the same suite locally:
 
-```zsh
-if [[ $OSTYPE == darwin* && -r "$HOME/.config/dev-runtime/interactive.zsh" ]]; then
-  source "$HOME/.config/dev-runtime/interactive.zsh"
-fi
+```sh
+bash tests/run.sh
 ```
 
-Keep virtualenvwrapper, chruby, and NVM configuration in that external file. Use application or operator entry points for service and infrastructure environments. The local hooks also run in interactive SSH sessions.
+The suite uses a temporary home. See the [verification guide](docs/testing.md) for the manual checklist, local workflow validation with actionlint, Ubuntu ARM64 with act, and recorded results.
 
-## Provisioning integration
+## Documentation
 
-Provisioners prepare packages, transfer the selected project files, and run the installer as the target user. Login-shell selection, terminal profiles, development runtimes, and machine settings stay in their respective projects. When adopting this setup, retire provisioning steps that overwrite the shell files or append per-host service environments.
+| Guide | Covers |
+| --- | --- |
+| [Install, deploy, and restore](docs/install-and-deploy.md) | Dotfile conflicts, migration, local hooks, updates, rsync, restoration, and provisioning |
+| [Desired state](docs/desired-state.md) | Expected behaviour, platform differences, and configuration boundaries |
+| [VS Code Dev Containers](docs/dev-containers.md) | Private dotfiles integration, SSH agent forwarding, and a local-checkout alternative |
+| [Verification](docs/testing.md) | Automated coverage, manual checks, and known verification gaps |
