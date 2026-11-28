@@ -3,17 +3,11 @@ _shell_setup_dir=${${(%):-%N}:A:h}
 export ZSH="$_shell_setup_dir/oh-my-zsh"
 ZSH_CUSTOM="$_shell_setup_dir/custom"
 typeset -U plugins
-plugins=(colored-man-pages git)
+plugins=()
 HYPHEN_INSENSITIVE=true
 ENABLE_CORRECTION=true
 zstyle ':omz:update' mode disabled
-
-case $OSTYPE in
-  darwin*) source "$_shell_setup_dir/platform/macos.zsh" ;;
-  linux*) source "$_shell_setup_dir/platform/ubuntu.zsh" ;;
-  *) print -u2 'shell-setup: unsupported platform'; return 1 ;;
-esac
-plugins+=(zsh-autosuggestions zsh-syntax-highlighting)
+source "$_shell_setup_dir/preferences.zsh" || return 1
 
 # User-owned hooks. The first can set options or change the plugin list.
 _shell_setup_local=${SHELL_SETUP_LOCAL_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/shell-setup}

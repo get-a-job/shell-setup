@@ -25,7 +25,7 @@ From a local checkout or a [transferred copy](docs/install-and-deploy.md#deploy-
 zsh
 ```
 
-The first install fetches Oh My Zsh and two plugins from public GitHub. If you already have dotfiles, see [install locations and conflicts](docs/install-and-deploy.md#install-locations-and-conflicts) before retrying. Select Zsh as your login shell separately if desired.
+The first install fetches Oh My Zsh and two plugins from public GitHub. If your existing `.zshrc` configures development tools or a container environment, use `./install.sh --overlay` instead. See [installation modes and recovery](docs/install-and-deploy.md#installation-modes). Select Zsh as your login shell separately if desired.
 
 Use the same setup on local machines, remote Ubuntu hosts, and VMs. The [VS Code Dev Containers guide](docs/dev-containers.md) describes an integration that still awaits end-to-end verification.
 
@@ -41,7 +41,7 @@ Put machine-specific settings in the [local hooks](docs/install-and-deploy.md#lo
 
 ## Testing
 
-GitHub Actions runs the suite on pushes, pull requests, and manual dispatch across Ubuntu 26.04 and macOS 15 on both architectures. With the prerequisites and public GitHub access, run the same suite locally:
+GitHub Actions runs the suite on pushes, pull requests, and manual dispatch on Ubuntu 24.04, Ubuntu 26.04 and macOS 15. The latter two run on both architectures. With the prerequisites and public GitHub access, run the same suite locally:
 
 ```sh
 bash tests/run.sh

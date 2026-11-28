@@ -11,7 +11,7 @@ if [[ $EUID -eq 0 && $(uname -s) == Linux ]]; then
     # The container checkout may be under a directory only root can traverse.
     stage=$(mktemp -d /tmp/shell-setup-tests.XXXXXXXX)
     trap 'rm -rf -- "$stage"' EXIT
-    cp -R "$project/install.sh" "$project/config" "$project/tests" "$stage/"
+    cp -R "$project/install.sh" "$project/install-overlay.sh" "$project/config" "$project/tests" "$stage/"
     chmod -R a+rX "$stage"
     cd "$stage"
     runuser -u nobody -- env TMPDIR=/tmp bash tests/run.sh
@@ -66,6 +66,10 @@ reject() {
 
 unset ZDOTDIR XDG_CONFIG_HOME SHELL_SETUP_LOCAL_DIR ZSH ZSH_CUSTOM DEFAULT_USER SHELL_SETUP_APP_SENTINEL
 export HOME="$tmp/home with spaces" TERM=xterm-256color
+# Minimal Ubuntu containers can default to the C locale, which cannot render prompt glyphs.
+if [[ $(uname -s) == Linux ]]; then
+    export LC_ALL=C.UTF-8
+fi
 mkdir "$HOME"
 cd "$HOME"
 installer="$project/install.sh"
@@ -73,7 +77,7 @@ destination="$HOME/.shell-setup"
 
 run bash -n "$installer"
 run bash -n "$project/tests/run.sh"
-for file in "$project/config/zshrc" "$project/config/cobalt2.zsh-theme" "$project"/config/platform/*.zsh; do
+for file in "$project/config/zshrc" "$project/config/"*.zsh "$project/config/cobalt2.zsh-theme" "$project"/config/platform/*.zsh; do
     run zsh -fn "$file"
 done
 run zsh -fc 'source "$1"; [[ $ZSH_THEME == agnoster && ${#plugins} == 0 ]]' _ "$project/config/platform/ubuntu.zsh"
@@ -163,3 +167,79 @@ run "$installer"
 check_startup '[[ $after_hook == loaded ]]'
 run zsh -c '[[ -z $after_hook && -z $SHELL_SETUP_APP_SENTINEL ]]'
 printf '%s\n' 'PASS: restoration, configuration boundaries, ZDOTDIR and non-interactive startup'
+
+# Keep real upstream checkouts, but use a separate home for the overlay scenarios.
+standalone="$destination"
+unset ZDOTDIR
+export HOME="$tmp/overlay home"
+mkdir "$HOME"
+cd "$HOME"
+
+# A fresh overlay creates a regular entry point and leaves normal history saving on.
+run bash "$project/install-overlay.sh"
+[[ -f $HOME/.zshrc && ! -L $HOME/.zshrc && -L $HOME/.vimrc ]]
+[[ ! -e $HOME/.zshrc.before-shell-setup-overlay ]]
+check_startup '
+  [[ -o hist_save_by_copy && -o correct_all ]] &&
+  (( $+functions[omz] && $+functions[_zsh_highlight] && $+aliases[gst] ))
+'
+printf '%s\n' 'PASS: fresh overlay'
+
+export HOME="$tmp/preconfigured home"
+mkdir -p "$HOME/toolchain/bin"
+cd "$HOME"
+mv "$standalone/oh-my-zsh" "$HOME/.oh-my-zsh"
+mkdir "$HOME/custom-omz"
+printf '(( ++omz_startups ))\n' > "$HOME/custom-omz/counter.zsh"
+printf '#!/bin/sh\nprintf "development-tool\\n"\n' > "$HOME/toolchain/bin/development-tool"
+chmod +x "$HOME/toolchain/bin/development-tool"
+cat > "$HOME/sdk-init.zsh" <<'ZSH'
+sdk() { print -r -- sdk-ready; }
+ZSH
+cat > "$HOME/node-init.zsh" <<'ZSH'
+nvm() { print -r -- nvm-ready; }
+ZSH
+cat > "$HOME/.zshrc" <<'ZSH'
+export PATH="$HOME/toolchain/bin:$PATH"
+source "$HOME/sdk-init.zsh"
+export ZSH="$HOME/.oh-my-zsh"
+export ZSH_CUSTOM="$HOME/custom-omz"
+ZSH_THEME=robbyrussell
+plugins=()
+zstyle ':omz:update' mode disabled
+source "$ZSH/oh-my-zsh.sh"
+source "$HOME/node-init.zsh"
+alias local_hook='print local-ready'
+alias gst='print custom-status'
+HISTFILE="$HOME/project-history"
+ZSH
+printf '%s\n' 'unmanaged Vim settings' > "$HOME/.vimrc"
+printf '%s\n' ': 1:0;history sentinel' > "$HOME/project-history"
+cp "$HOME/.zshrc" "$tmp/original-zshrc"
+cp "$HOME/project-history" "$tmp/original-history"
+run bash "$project/install-overlay.sh"
+cmp "$tmp/original-zshrc" "$HOME/.zshrc.before-shell-setup-overlay"
+cmp "$tmp/original-history" "$HOME/project-history"
+cp "$HOME/.zshrc" "$tmp/overlaid-zshrc"
+run "$installer" --overlay
+cmp "$tmp/overlaid-zshrc" "$HOME/.zshrc"
+[[ ! -e $HOME/.shell-setup/oh-my-zsh && $(cat "$HOME/.vimrc") == 'unmanaged Vim settings' ]]
+check_startup '
+  [[ $omz_startups == 1 && $ZSH_CUSTOM == "$HOME/custom-omz" ]] || { print -u2 "Oh My Zsh or its custom startup changed"; exit 1; }
+  [[ $(sdk) == sdk-ready && $(nvm) == nvm-ready && $(development-tool) == development-tool ]] ||
+    { print -u2 "development tooling missing"; exit 1; }
+  [[ $aliases[local_hook] == "print local-ready" && $aliases[gst] == "print custom-status" ]] ||
+    { print -u2 "custom aliases changed"; exit 1; }
+  expected=agnoster
+  [[ $OSTYPE != darwin* ]] || expected=cobalt2
+  zstyle -a ":completion:*" matcher-list matchers
+  [[ $ZSH_THEME == "$expected" && -o correct_all && -o hist_save_by_copy &&
+     "${matchers[*]}" == *"-_"* && $HISTFILE == "$HOME/project-history" ]] ||
+    { print -u2 "overlay preferences or history incorrect"; exit 1; }
+  (( $+functions[prompt_git] && $+aliases[gds] && $+functions[man] &&
+     $+functions[_zsh_autosuggest_start] && $+functions[_zsh_highlight] ))
+'
+mv "$HOME/.zshrc.before-shell-setup-overlay" "$HOME/.zshrc"
+cmp "$tmp/original-zshrc" "$HOME/.zshrc"
+check_startup '[[ $ZSH_THEME == robbyrussell && $omz_startups == 1 && $(development-tool) == development-tool ]]'
+printf '%s\n' 'PASS: overlay preserves toolchain, Oh My Zsh, aliases and history; backup restores original startup'

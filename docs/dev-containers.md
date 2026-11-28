@@ -10,11 +10,11 @@ On the host, open **Preferences: Open User Settings (JSON)** and merge these set
 {
   "dotfiles.repository": "ssh://git@github.com/get-a-job/shell-setup.git",
   "dotfiles.targetPath": "~/.shell-setup-source",
-  "dotfiles.installCommand": "install.sh"
+  "dotfiles.installCommand": "install-overlay.sh"
 }
 ```
 
-The target path is the repository checkout in the container user's home. The installer separately creates `~/.shell-setup` for the deployed configuration and public dependencies. Keep the two paths distinct.
+The target path is the repository checkout in the container user's home. The installer separately creates `~/.shell-setup` for the deployed configuration and public dependencies. Keep the two paths distinct. The overlay entry point runs without prompting, preserves the container’s existing startup and backs up a regular `.zshrc`. Use `install.sh` in User Settings if you prefer standalone mode and the container lacks unmanaged shell entry points. [Installation modes and recovery](install-and-deploy.md#installation-modes)
 
 1. On the host, use `ssh-add -l` to check that the SSH agent has an identity authorised for the private repository. If needed, start or unlock your host agent and load the key there with `ssh-add /path/to/your/private-key`. Confirm repository access with `git ls-remote ssh://git@github.com/get-a-job/shell-setup.git HEAD`.
 2. Open or restart VS Code with access to that host agent. Dev Containers forwards the agent when available. The container uses the forwarded socket to request signatures. Keep private keys on the host, and only open trusted containers with your agent available.
@@ -55,7 +55,7 @@ Provide GitHub host trust for the test image as described above, then use **Dev 
 
 ## Conflicts and terminal settings
 
-If the image or a mounted home already provides `.zshrc` or `.vimrc`, the installer reports the conflict and preserves the files, including dangling symlinks. Review and move the conflicting entries to unused backup names **inside the container**, then run `bash ~/.shell-setup-source/install.sh` as the non-root user if the checkout succeeded. If a custom `ZDOTDIR` is in use, export it before running the installer and review `.zshrc` there. If an unmanaged `~/.shell-setup` already exists, back it up separately. For a conflict that returns each rebuild, check whether the image or a persistent home supplies the file.
+The overlay keeps an existing regular `.zshrc` and preserves an existing `.vimrc`. It reports conflicts for symlinked or non-regular `.zshrc` entries and an unmanaged `~/.shell-setup` directory. Review the [conflict and recovery instructions](install-and-deploy.md#installation-modes) before moving files. If a custom `ZDOTDIR` is in use, export it before retrying. When a history file is individually bind-mounted, the overlay uses in-place writes if Linux's `mountpoint` command is available.
 
 Once attached, use **Terminal: Select Default Profile** and choose **zsh** for the container, then open a new terminal. In the container's Remote Settings you can alternatively set `"terminal.integrated.defaultProfile.linux": "zsh"` if that profile is available. This leaves the account's login shell alone. A Linux container uses Agnoster even when VS Code runs on macOS. [VS Code terminal profiles](https://code.visualstudio.com/docs/terminal/profiles)
 
@@ -69,7 +69,7 @@ For an existing checkout on the intended branch, update and redeploy explicitly:
 
 ```sh
 git -C "$HOME/.shell-setup-source" pull --ff-only
-bash "$HOME/.shell-setup-source/install.sh"
+bash "$HOME/.shell-setup-source/install-overlay.sh"
 ```
 
 Open a new terminal after redeploying. The installer reuses its public dependency checkouts and replaces the managed configuration files. Put per-container overrides in the [local hooks](install-and-deploy.md#local-customisation). [VS Code rebuild behaviour](https://code.visualstudio.com/docs/devcontainers/create-dev-container)
@@ -86,7 +86,7 @@ For a container where automatic private cloning is unavailable, use a checkout a
 }
 ```
 
-Adjust the host path as needed. Rebuild to add the mount, then run `bash /mnt/shell-setup/install.sh` in the container as the non-root user. The installer reads from the mount and writes to the container user's home. You can also transfer an exported checkout into the container and run its installer there. Either way, the initial install still needs HTTPS access to the public dependency repositories. [VS Code local file mounts](https://code.visualstudio.com/remote/advancedcontainers/add-local-file-mount)
+Adjust the host path as needed. Rebuild to add the mount, then run `bash /mnt/shell-setup/install-overlay.sh` in the container as the non-root user. The installer reads from the mount and writes to the container user's home. You can also transfer an exported checkout into the container and run its installer there. Either way, the initial install still needs HTTPS access to the public dependency repositories. [VS Code local file mounts](https://code.visualstudio.com/remote/advancedcontainers/add-local-file-mount)
 
 ## Verification
 
@@ -95,7 +95,7 @@ Adjust the host path as needed. Rebuild to add the mount, then run `bash /mnt/sh
 **Awaiting Dev Containers verification:** The private SSH clone during automatic dotfiles setup, the disposable image example, Remote Settings, host glyph rendering, and rebuild behaviour have not been tested end to end.
 
 - [ ] On the host and inside the container, check that the agent lists a key and that `git ls-remote` can read the private repository.
-- [ ] Open a fresh container and check the creation log for the dotfiles clone and successful installer exit. In its terminal, run `id -u` and confirm it is nonzero. Check that `HOME` is writable and that `readlink "${ZDOTDIR:-$HOME}/.zshrc"` and `readlink "$HOME/.vimrc"` point into `$HOME/.shell-setup`.
+- [ ] Open a fresh container and check the creation log for the dotfiles clone and successful installer exit. In its terminal, run `id -u` and confirm it is nonzero. Check that `HOME` is writable and that the marked overlay line appears once in `${ZDOTDIR:-$HOME}/.zshrc`. Confirm pre-existing tools and custom hooks still work.
 - [ ] Open a new integrated Zsh terminal. Check `print -r -- "$ZSH_THEME"` for `agnoster`, check the prompt glyphs and Git status, then try completion, an autosuggestion and Vim.
-- [ ] In a disposable home, check that the installer reports an existing dotfile and leaves it intact. Test the manual local-checkout method if automatic cloning is unavailable.
+- [ ] In a disposable home, confirm an existing regular `.zshrc` is backed up and that deleting the marked line restores ordinary startup. Test the manual local-checkout method if automatic cloning is unavailable.
 - [ ] Rebuild a fresh test container and repeat the startup checks. If you persist the home, test pulling and redeploying from the preserved checkout.
