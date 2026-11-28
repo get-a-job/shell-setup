@@ -37,6 +37,26 @@ run() {
     (( result == 0 )) || fail "$* (exit $result)"
 }
 
+check_startup() {
+    local result=0
+    zsh -ic "$1" > "$log" 2>&1 || result=$?
+    if (( result != 0 )) || [[ -s $log ]]; then
+        printf '%s\n' 'System Zsh completion audit (without startup files):' >&2
+        zsh --version >&2
+        zsh -fc '
+            autoload -Uz compaudit
+            if insecure=$(compaudit); then
+                print "No insecure directories or files in the default completion path."
+            else
+                for entry in "${(@f)insecure}"; do
+                    [[ -z $entry ]] || ls -ld -- "$entry"
+                done
+            fi
+        ' >&2 || printf '%s\n' 'Could not complete the system completion audit.' >&2
+        fail "interactive Zsh startup failed or wrote unexpected output (exit $result)"
+    fi
+}
+
 reject() {
     local message=$1
     shift
@@ -101,7 +121,7 @@ printf 'typeset after_hook=loaded\n' > "$HOME/.config/shell-setup/after.zsh"
 printf 'export SHELL_SETUP_APP_SENTINEL=loaded\n' > "$HOME/.env"
 printf 'existing tmux config\n' > "$HOME/.tmux.conf"
 
-run zsh -ic '
+check_startup '
   fail() { print -u2 -- "$*"; exit 1; }
   [[ $before_hook == loaded && $after_hook == loaded && -z $SHELL_SETUP_APP_SENTINEL ]] ||
     fail "local hook or application environment assertion failed"
@@ -121,7 +141,6 @@ run zsh -ic '
     fail "unexpected theme or plugins: $ZSH_THEME / ${plugins[*]}"
   [[ $(prompt_context) == *"%n@%m"* ]] || fail "hostname missing from prompt context"
 '
-[[ ! -s $log ]] || fail 'unexpected interactive startup output'
 
 printf 'let g:shell_setup_hook_loaded = 1\n' > "$HOME/.config/shell-setup/after.vim"
 run vim -n -es -i NONE -V1 -u "$HOME/.vimrc" \
@@ -141,6 +160,6 @@ export ZDOTDIR="$HOME/zsh config"
 mkdir "$ZDOTDIR"
 run "$installer"
 [[ $(cat "$HOME/.zshrc") == existing && -L $ZDOTDIR/.zshrc ]]
-run zsh -ic '[[ $after_hook == loaded ]]'
+check_startup '[[ $after_hook == loaded ]]'
 run zsh -c '[[ -z $after_hook && -z $SHELL_SETUP_APP_SENTINEL ]]'
 printf '%s\n' 'PASS: restoration, configuration boundaries, ZDOTDIR and non-interactive startup'

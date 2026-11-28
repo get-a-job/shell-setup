@@ -25,6 +25,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y zsh vim
-          sudo chmod go-w /usr/share/zsh
+          # Ubuntu runs compinit before the user's .zshrc.
+          for dir in /usr/share/zsh /usr/local/share/zsh; do
+            if [[ -d "$dir" ]]; then
+              sudo find "$dir" -type d -perm /022 -exec chmod go-w -- {} +
+            fi
+          done
       - name: Run tests
         run: bash tests/run.sh
