@@ -10,6 +10,8 @@ The suite checks Bash and Zsh syntax, both platform fragments, preservation of r
 
 The [CI workflow](../.github/workflows/ci.yml) runs the same suite on pushes, pull requests, and manual dispatch. Its matrix covers `ubuntu-26.04`, `ubuntu-26.04-arm`, `macos-15`, and `macos-15-intel`. Ubuntu installs Zsh and Vim, and macOS uses the runner's tools. Every job clones the public upstream dependencies. A failure on one runner leaves the other jobs running.
 
+Both hosted Ubuntu jobs reported a root-owned, group- and world-writable `/usr/share/zsh`. After installing packages, the Ubuntu step removes group and other write permissions from that directory with `sudo chmod go-w /usr/share/zsh`. Zsh audits those permissions when initialising completion. On Linux, removing group write also clears write from the access ACL mask when present, so named ACL users and groups lose effective write access. The trailing `+` can remain, and the ACL can stay in place. [Zsh completion audit](https://github.com/zsh-users/zsh/blob/master/Completion/compaudit) · [Linux ACL permissions](https://man7.org/linux/man-pages/man5/acl.5.html)
+
 Validate the workflow locally with `actionlint .github/workflows/ci.yml`. Version 1.7.12 predates the Ubuntu 26.04 labels. Local validation passed with a temporary actionlint configuration that recognises both labels. [GitHub-hosted runner labels](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
 
 ### Ubuntu ARM64 with act
@@ -32,7 +34,7 @@ If the Linux container starts as root, the test harness stages the files it need
 
 ### Outstanding
 
-- Verify the first hosted CI run across all four runners. Run the manual checklist on a fresh, snapshotted Ubuntu 26.04 LTS VirtualBox VM.
+- Verify both hosted Ubuntu jobs after the permissions fix. Run the manual checklist on a fresh, snapshotted Ubuntu 26.04 LTS VirtualBox VM.
 - Verify rsync transfer, normal Vim startup, prompt rendering, live keypresses, and interactive and non-interactive SSH. The automated Vim check explicitly loads the installed path in Ex mode.
 
 ## Manual integration checklist
