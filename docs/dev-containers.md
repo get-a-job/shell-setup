@@ -25,7 +25,7 @@ The target path is the repository checkout in the container user's home. The ins
 
 ## Container requirements
 
-Provide Bash, Git, Zsh, and Vim before the dotfiles command runs. On Ubuntu, add `openssh-client` for the private SSH clone and `ca-certificates` for the installer's HTTPS clones of Oh My Zsh and its two plugins. Include `man-db` and `less` to use the coloured man-page feature. Install packages in the image or via existing provisioning, then run the installer as the intended user with a writable home. The installer rejects UID 0. Use the image's existing non-root user through `remoteUser` if needed. [VS Code non-root users](https://code.visualstudio.com/remote/advancedcontainers/add-nonroot-user)
+Provide Bash, Git, Zsh, Vim, and Python 3 before the dotfiles command runs. On Ubuntu, add `openssh-client` for the private SSH clone and `ca-certificates` for the installer's HTTPS clones of Oh My Zsh and its two plugins. Include `man-db` and `less` to use the coloured man-page feature. Install packages in the image or via existing provisioning, then run the installer as the intended user with a writable home. The installer rejects UID 0. Use the image's existing non-root user through `remoteUser` if needed. [VS Code non-root users](https://code.visualstudio.com/remote/advancedcontainers/add-nonroot-user)
 
 ### Minimal disposable example
 
@@ -36,7 +36,7 @@ If your existing Dev Container already meets these requirements, use the User Se
 ```dockerfile
 FROM ubuntu:26.04
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends bash ca-certificates git openssh-client zsh vim man-db less \
+    && apt-get install -y --no-install-recommends bash ca-certificates git openssh-client zsh vim python3 man-db less \
     && rm -rf /var/lib/apt/lists/*
 RUN useradd --create-home --shell /bin/bash vscode
 ```

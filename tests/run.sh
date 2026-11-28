@@ -151,6 +151,8 @@ run vim -n -es -i NONE -V1 -u "$HOME/.vimrc" \
     '+if ! &number || &tabstop != 4 || &shiftwidth != 4 || &softtabstop != 4 || ! &expandtab || ! exists("g:syntax_on") || ! exists("g:shell_setup_hook_loaded") | echom "Unexpected Vim defaults or missing local hook" | cquit | endif' \
     '+qa!'
 printf '%s\n' 'PASS: interactive Zsh, exact plugin list, Vim and local hooks'
+run python3 "$project/tests/git-prompt-pty.py"
+cat "$log"
 
 rm "$HOME/.zshrc" "$HOME/.vimrc"
 mv "$HOME/.zshrc.backup" "$HOME/.zshrc"
@@ -239,6 +241,8 @@ check_startup '
   (( $+functions[prompt_git] && $+aliases[gds] && $+functions[man] &&
      $+functions[_zsh_autosuggest_start] && $+functions[_zsh_highlight] ))
 '
+run python3 "$project/tests/git-prompt-pty.py" --smoke
+cat "$log"
 mv "$HOME/.zshrc.before-shell-setup-overlay" "$HOME/.zshrc"
 cmp "$tmp/original-zshrc" "$HOME/.zshrc"
 check_startup '[[ $ZSH_THEME == robbyrussell && $omz_startups == 1 && $(development-tool) == development-tool ]]'

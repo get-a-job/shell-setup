@@ -53,13 +53,14 @@ else
     (( conflict == 0 )) || die 'move conflicting files to unused backup names and retry'
 fi
 
-for cmd in git zsh vim; do
+for cmd in git zsh vim python3; do
     command -v "$cmd" >/dev/null || die "missing prerequisite: $cmd"
 done
-for file in zshrc overlay.zsh preferences.zsh platform/macos.zsh platform/ubuntu.zsh cobalt2.zsh-theme; do
+for file in zshrc overlay.zsh preferences.zsh git-prompt.zsh platform/macos.zsh platform/ubuntu.zsh cobalt2.zsh-theme; do
     [[ -r $source_dir/$file ]] || die "missing configuration: $source_dir/$file"
     zsh -fn "$source_dir/$file" || die "invalid Zsh syntax: $source_dir/$file"
 done
+[[ -r $source_dir/git-prompt.py ]] || die "missing configuration: $source_dir/git-prompt.py"
 [[ -r $source_dir/vimrc ]] || die "missing configuration: $source_dir/vimrc"
 
 umask 077
@@ -100,7 +101,7 @@ for plugin in zsh-autosuggestions zsh-syntax-highlighting; do
     require_file "$custom/plugins/$plugin/$plugin.zsh"
 done
 
-cp "$source_dir/"{zshrc,overlay.zsh,preferences.zsh,vimrc} "$destination/"
+cp "$source_dir/"{zshrc,overlay.zsh,preferences.zsh,git-prompt.zsh,git-prompt.py,vimrc} "$destination/"
 cp "$source_dir/platform/"*.zsh "$destination/platform/"
 cp "$source_dir/cobalt2.zsh-theme" "$custom/themes/"
 

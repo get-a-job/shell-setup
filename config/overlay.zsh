@@ -76,6 +76,7 @@ esac
 for _shell_setup_alias in "${(@k)_shell_setup_aliases}"; do
   aliases[$_shell_setup_alias]=${_shell_setup_aliases[$_shell_setup_alias]}
 done
+source "$_shell_setup_dir/git-prompt.zsh"
 [[ ! -r "$_shell_setup_local/after.zsh" ]] || source "$_shell_setup_local/after.zsh"
 # A bind-mounted file cannot be replaced by rename, but it can be rewritten.
 if [[ $OSTYPE == linux* && -n ${HISTFILE:-} ]] && (( $+commands[mountpoint] )) && mountpoint -q -- "$HISTFILE"; then

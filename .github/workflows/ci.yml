@@ -24,7 +24,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y zsh vim
+          sudo apt-get install -y zsh vim python3
           # Ubuntu runs compinit before the user's .zshrc.
           for dir in /usr/share/zsh /usr/local/share/zsh; do
             if [[ -d "$dir" ]]; then

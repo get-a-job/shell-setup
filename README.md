@@ -6,7 +6,7 @@ Bring a familiar Zsh and Vim setup to your Mac, Ubuntu machines, and interactive
 
 ## What you get
 
-- **Prompts** with the current directory, hostname, and Git branch and status. macOS uses **Cobalt2** and Ubuntu uses **Agnoster**.
+- **Prompts** with the current directory, hostname, and Git branch and status, refreshed in the background. macOS uses **Cobalt2** and Ubuntu uses **Agnoster**.
 - **Command-line assistance** with history-based autosuggestions, syntax highlighting, spelling correction, and Tab completion that treats hyphens and underscores alike.
 - **Oh My Zsh plugins** for coloured man pages and Git aliases, plus `zsh-autosuggestions` and `zsh-syntax-highlighting`. macOS also enables the `macos` plugin for Finder and terminal shortcuts.
 - **Vim defaults** with syntax highlighting, line numbers, and four-space indentation.
@@ -15,8 +15,8 @@ Bring a familiar Zsh and Vim setup to your Mac, Ubuntu machines, and interactive
 
 | Platform | Prepare |
 | --- | --- |
-| macOS on Apple silicon or Intel | Use system Bash, Zsh, and Vim. Make Git available, for example through Apple's Command Line Tools. |
-| Ubuntu 26.04 LTS on amd64 or arm64 | Run `sudo apt update` and `sudo apt install bash git zsh vim man-db less`. |
+| macOS on Apple silicon or Intel | Use system Bash, Zsh, and Vim. Make Git and Python 3 available, for example through Apple's Command Line Tools. |
+| Ubuntu 26.04 LTS on amd64 or arm64 | Run `sudo apt update` and `sudo apt install bash git zsh vim python3 man-db less`. |
 
 From a local checkout or a [transferred copy](docs/install-and-deploy.md#deploy-and-update), run as your regular user:
 

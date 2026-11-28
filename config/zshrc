@@ -19,5 +19,6 @@ else
   print -u2 "shell-setup: missing $ZSH/oh-my-zsh.sh"
   return 1
 fi
+source "$_shell_setup_dir/git-prompt.zsh"
 [[ ! -r "$_shell_setup_local/after.zsh" ]] || source "$_shell_setup_local/after.zsh"
 unset _shell_setup_dir _shell_setup_local
